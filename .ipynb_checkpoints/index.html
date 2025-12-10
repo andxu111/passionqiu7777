@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化综合应用 - 徐秋莲</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            text-align: center;
+            padding: 30px 20px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f3f4f6;
+            padding: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .tab-btn {
+            padding: 12px 24px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .tab-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .tab-btn.active {
+            background: #4f46e5;
+            color: white;
+        }
+        
+        .content {
+            padding: 40px;
+            min-height: 600px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .visualization {
+            background: #f9fafb;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .controls {
+            background: #f3f4f6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .controls h3 {
+            margin-bottom: 15px;
+            color: #374151;
+        }
+        
+        .control-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .control-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .control-item label {
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #4b5563;
+        }
+        
+        .control-item input,
+        .control-item select {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.3s ease;
+            margin-right: 10px;
+        }
+        
+        button:hover {
+            background: #4338ca;
+        }
+        
+        button.secondary {
+            background: #6b7280;
+        }
+        
+        button.secondary:hover {
+            background: #4b5563;
+        }
+        
+        .wave-canvas {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+        }
+        
+        .info-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .info-card h4 {
+            margin-bottom: 5px;
+            color: #1f2937;
+        }
+        
+        .info-card p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .toast.error {
+            background: #ef4444;
+        }
+        
+        .toast.warning {
+            background: #f59e0b;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                border-radius: 10px;
+            }
+            
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .tabs {
+                padding: 5px;
+                gap: 5px;
+            }
+            
+            .tab-btn {
+                padding: 8px 16px;
+                font-size: 0.9rem;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .control-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-container {
+                min-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>数据可视化综合应用</h1>
+            <p>学生：徐秋莲 | 学号：022340507</p>
+            <p>第7章课后习题展示</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('exercise1', this)">习题1：3D柱形图</button>
+            <button class="tab-btn" onclick="showTab('exercise2', this)">习题2：衰减正弦波动画</button>
+            <button class="tab-btn" onclick="showTab('exercise3', this)">习题3：跨国航线地图</button>
+            <button class="tab-btn" onclick="showTab('exercise4', this)">习题4：3D曲面展示</button>
+        </div>
+
+        <div class="content">
+            <!-- 习题1：3D柱形图 -->
+            <div id="exercise1" class="tab-content active">
+                <div class="visualization">
+                    <h2>习题1：3D柱形图绘制</h2>
+                    <div class="chart-container">
+                        <div id="bar-chart" style="width: 100%; height: 500px;"></div>
+                    </div>
+                    <div class="controls">
+                        <h3>交互控制</h3>
+                        <div class="control-group">
+                            <div class="control-item">
+                                <label>柱子1高度 (1,1)</label>
+                                <input type="number" id="bar1-height" min="1" max="10" value="5" onchange="updateBarDataFromInputs()">
+                            </div>
+                            <div class="control-item">
+                                <label>柱子2高度 (2,2)</label>
+                                <input type="number" id="bar2-height" min="1" max="10" value="7" onchange="updateBarDataFromInputs()">
+                            </div>
+                            <div class="control-item">
+                                <label>柱子3高度 (3,3)</label>
+                                <input type="number" id="bar3-height" min="1" max="10" value="4" onchange="updateBarDataFromInputs()">
+                            </div>
+                            <div class="control-item">
+                                <label>柱子4高度 (4,4)</label>
+                                <input type="number" id="bar4-height" min="1" max="10" value="8" onchange="updateBarDataFromInputs()">
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px;">
+                            <button onclick="randomizeBarData()">随机生成数据</button>
+                            <button onclick="resetBarData()" class="secondary">重置数据</button>
+                            <button onclick="setPresetData()" class="secondary">预设数据</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 习题2：衰减正弦波动画 -->
+            <div id="exercise2" class="tab-content">
+                <div class="visualization">
+                    <h2>习题2：衰减正弦波动画</h2>
+                    <div class="chart-container">
+                        <canvas id="wave-canvas" class="wave-canvas" width="600" height="300"></canvas>
+                    </div>
+                    <div class="controls">
+                        <h3>动画控制</h3>
+                        <div class="control-group">
+                            <div class="control-item">
+                                <label>动画状态</label>
+                            </div>
+                        </div>
+                        <button onclick="startWaveAnimation()">播放动画</button>
+                        <button onclick="stopWaveAnimation()" class="secondary">停止动画</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 习题3：跨国航线地图 -->
+            <div id="exercise3" class="tab-content">
+                <div class="visualization">
+                    <h2>习题3：跨国航线地图</h2>
+                    <div class="chart-container">
+                        <div id="flight-map" style="width: 100%; height: 600px; border-radius: 8px; border: 1px solid #e5e7eb;"></div>
+                    </div>
+                    <div class="controls">
+                        <h3>航线控制</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div class="info-card" style="background: #dbeafe;">
+                                <h4 style="color: #1e40af;">北京</h4>
+                                <p>坐标：39.90°N, 116.40°E</p>
+                                <p>中国首都</p>
+                            </div>
+                            <div class="info-card" style="background: #dcfce7;">
+                                <h4 style="color: #166534;">吉隆坡</h4>
+                                <p>坐标：3.13°N, 101.68°E</p>
+                                <p>马来西亚首都</p>
+                            </div>
+                        </div>
+                        <button onclick="showFlightInfo()">显示航线详情</button>
+                        <button onclick="resetMapView()">重置地图视图</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 习题4：3D曲面展示 -->
+            <div id="exercise4" class="tab-content">
+                <div class="visualization">
+                    <h2>习题4：复杂函数的3D曲面展示</h2>
+                    <div class="chart-container">
+                        <div id="surface-canvas" style="width: 100%; height: 500px;"></div>
+                    </div>
+                    <div class="controls">
+                        <h3>曲面控制</h3>
+                        <div class="control-group">
+                            <div class="control-item">
+                                <label>色彩映射</label>
+                                <select id="colormap" onchange="updateSurface()">
+                                    <option value="Viridis" selected>Viridis</option>
+                                    <option value="Plasma">Plasma</option>
+                                    <option value="Hot">Hot</option>
+                                    <option value="Cool">Cool</option>
+                                    <option value="Rainbow">Rainbow</option>
+                                </select>
+                            </div>
+                            <div class="control-item">
+                                <label>网格密度</label>
+                                <select id="resolution" onchange="updateSurface()">
+                                    <option value="50">低 (50x50)</option>
+                                    <option value="100" selected>中 (100x100)</option>
+                                    <option value="150">高 (150x150)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button onclick="resetSurfaceView()">重置视角</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知容器 -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // 全局变量
+        let waveAnimation = null;
+        let currentFrame = 0;
+
+        // 工具函数
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.style.display = 'block';
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // 标签页切换
+        function showTab(tabName, buttonElement) {
+            // 隐藏所有内容
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 重置所有按钮样式
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // 显示选中的标签
+            const targetTab = document.getElementById(tabName);
+            if (targetTab) {
+                targetTab.classList.add('active');
+            }
+            
+            // 激活对应的按钮
+            if (buttonElement) {
+                buttonElement.classList.add('active');
+            }
+            
+            // 如果切换到习题3，初始化地图
+            if (tabName === 'exercise3') {
+                setTimeout(() => {
+                    if (!flightMap) {
+                        initMap();
+                    } else {
+                        flightMap.invalidateSize();
+                    }
+                }, 100);
+            }
+        }
+
+        // ============= 习题1：3D柱形图 =============
+        function initBarChart() {
+            updateBarChart();
+        }
+
+        function updateBarChart() {
+            // 对角线位置：(1,1), (2,2), (3,3), (4,4)
+            const x_positions = [1, 2, 3, 4];
+            const y_positions = [1, 2, 3, 4];
+            const z_heights = [];
+            
+            // 设置随机种子以便复现，高度2-9
+            Math.seedrandom && Math.seedrandom(42);
+            for (let i = 0; i < 4; i++) {
+                z_heights.push(Math.floor(Math.random() * 8) + 2);
+            }
+            
+            // 更新输入框的值
+            const inputs = ['bar1-height', 'bar2-height', 'bar3-height', 'bar4-height'];
+            z_heights.forEach((height, index) => {
+                const input = document.getElementById(inputs[index]);
+                if (input) {
+                    input.value = height;
+                }
+            });
+            
+            updateBarChartWithSpecificData(z_heights);
+        }
+
+        function randomizeBarData() {
+            updateBarChart();
+            
+            // 更新输入框的值
+            const inputs = ['bar1-height', 'bar2-height', 'bar3-height', 'bar4-height'];
+            inputs.forEach((id, index) => {
+                const input = document.getElementById(id);
+                if (input) {
+                    // 生成随机高度并更新输入框
+                    const randomHeight = Math.floor(Math.random() * 8) + 2;
+                    input.value = randomHeight;
+                }
+            });
+            
+            showToast('数据已重新生成');
+        }
+
+        function updateBarDataFromInputs() {
+            const heights = [];
+            const inputs = ['bar1-height', 'bar2-height', 'bar3-height', 'bar4-height'];
+            
+            inputs.forEach(id => {
+                const input = document.getElementById(id);
+                if (input) {
+                    heights.push(parseInt(input.value) || 5);
+                }
+            });
+            
+            updateBarChartWithSpecificData(heights);
+            showToast('数据已更新');
+        }
+
+        function resetBarData() {
+            // 重置为默认值
+            const defaultHeights = [5, 7, 4, 8];
+            const inputs = ['bar1-height', 'bar2-height', 'bar3-height', 'bar4-height'];
+            
+            inputs.forEach((id, index) => {
+                const input = document.getElementById(id);
+                if (input) {
+                    input.value = defaultHeights[index];
+                }
+            });
+            
+            updateBarChartWithSpecificData(defaultHeights);
+            showToast('数据已重置');
+        }
+
+        function setPresetData() {
+            // 设置预设数据模式
+            const presets = [
+                [3, 6, 9, 4],  // 递增然后递减
+                [9, 7, 5, 3],  // 递减
+                [5, 5, 5, 5],  // 相同高度
+                [2, 8, 3, 9]   // 随机变化
+            ];
+            
+            // 随机选择一个预设
+            const preset = presets[Math.floor(Math.random() * presets.length)];
+            const inputs = ['bar1-height', 'bar2-height', 'bar3-height', 'bar4-height'];
+            
+            inputs.forEach((id, index) => {
+                const input = document.getElementById(id);
+                if (input) {
+                    input.value = preset[index];
+                }
+            });
+            
+            updateBarChartWithSpecificData(preset);
+            showToast('已应用预设数据');
+        }
+
+        function updateBarChartWithSpecificData(specificHeights) {
+            // 对角线位置：(1,1), (2,2), (3,3), (4,4)
+            const x_positions = [1, 2, 3, 4];
+            const y_positions = [1, 2, 3, 4];
+            const z_heights = specificHeights;
+            
+            // 颜色：skyblue, lightgreen, lightcoral, gold
+            const colors = ['skyblue', 'lightgreen', 'lightcoral', 'gold'];
+            
+            // 创建3D柱形图数据 - 使用多个3D表面构建柱状图
+            const data = [];
+            
+            x_positions.forEach((x, idx) => {
+                const y = y_positions[idx];
+                const z = z_heights[idx];
+                const color = colors[idx];
+                const dx = 0.4; // 柱子宽度
+                const dy = 0.4; // 柱子深度
+                
+                // 底面
+                data.push({
+                    type: 'mesh3d',
+                    x: [x - dx/2, x + dx/2, x + dx/2, x - dx/2],
+                    y: [y - dy/2, y - dy/2, y + dy/2, y + dy/2],
+                    z: [0, 0, 0, 0],
+                    i: [0, 0],
+                    j: [1, 2],
+                    k: [2, 3],
+                    opacity: 0.8,
+                    color: color,
+                    showscale: false
+                });
+                
+                // 顶面
+                data.push({
+                    type: 'mesh3d',
+                    x: [x - dx/2, x + dx/2, x + dx/2, x - dx/2],
+                    y: [y - dy/2, y - dy/2, y + dy/2, y + dy/2],
+                    z: [z, z, z, z],
+                    i: [0, 0],
+                    j: [1, 2],
+                    k: [2, 3],
+                    opacity: 0.8,
+                    color: color,
+                    showscale: false
+                });
+                
+                // 前面
+                data.push({
+                    type: 'mesh3d',
+                    x: [x - dx/2, x + dx/2, x + dx/2, x - dx/2],
+                    y: [y - dy/2, y - dy/2, y - dy/2, y - dy/2],
+                    z: [0, 0, z, z],
+                    i: [0, 0],
+                    j: [1, 2],
+                    k: [2, 3],
+                    opacity: 0.8,
+                    color: color,
+                    showscale: false
+                });
+                
+                // 后面
+                data.push({
+                    type: 'mesh3d',
+                    x: [x - dx/2, x + dx/2, x + dx/2, x - dx/2],
+                    y: [y + dy/2, y + dy/2, y + dy/2, y + dy/2],
+                    z: [0, 0, z, z],
+                    i: [0, 0],
+                    j: [1, 2],
+                    k: [2, 3],
+                    opacity: 0.8,
+                    color: color,
+                    showscale: false
+                });
+                
+                // 左面
+                data.push({
+                    type: 'mesh3d',
+                    x: [x - dx/2, x - dx/2, x - dx/2, x - dx/2],
+                    y: [y - dy/2, y + dy/2, y + dy/2, y - dy/2],
+                    z: [0, 0, z, z],
+                    i: [0, 0],
+                    j: [1, 2],
+                    k: [2, 3],
+                    opacity: 0.8,
+                    color: color,
+                    showscale: false
+                });
+                
+                // 右面
+                data.push({
+                    type: 'mesh3d',
+                    x: [x + dx/2, x + dx/2, x + dx/2, x + dx/2],
+                    y: [y - dy/2, y + dy/2, y + dy/2, y - dy/2],
+                    z: [0, 0, z, z],
+                    i: [0, 0],
+                    j: [1, 2],
+                    k: [2, 3],
+                    opacity: 0.8,
+                    color: color,
+                    showscale: false
+                });
+            });
+            
+            // 添加数值标签
+            const text_data = [];
+            x_positions.forEach((x, idx) => {
+                text_data.push({
+                    type: 'scatter3d',
+                    mode: 'text',
+                    x: [x],
+                    y: [y_positions[idx]],
+                    z: [z_heights[idx] + 0.5],
+                    text: [z_heights[idx].toString()],
+                    textfont: { size: 14, color: 'black' },
+                    showlegend: false
+                });
+            });
+            
+            // 视角：elev=15, azim=60（降低仰角，增加方位角，更好观察所有柱子）
+            const layout = {
+                title: '习题1：3D柱形图',
+                scene: {
+                    xaxis: { title: 'X', range: [0.5, 4.5] },
+                    yaxis: { title: 'Y', range: [0.5, 4.5] },
+                    zaxis: { title: 'Z', range: [0, 10] },
+                    camera: { eye: { x: 1.5, y: 1.5, z: 0.5 }, elev: 15, azim: 60 }
+                },
+                margin: { l: 0, r: 0, b: 0, t: 40 }
+            };
+            
+            const config = {
+                responsive: true,
+                displayModeBar: true,
+                displaylogo: false
+            };
+            
+            Plotly.newPlot('bar-chart', [...data, ...text_data], layout, config);
+        }
+
+        // ============= 习题2：正弦波动画 =============
+        function initWaveCanvas() {
+            const canvas = document.getElementById('wave-canvas');
+            const ctx = canvas.getContext('2d');
+            drawWave(ctx, canvas);
+        }
+
+        function drawWave(ctx, canvas, phase = 0) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 衰减系数：0.1
+            const damping = 0.1;
+            
+            // 绘制坐标轴
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2);
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.stroke();
+            
+            // 绘制波形：蓝色，线宽2
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            for (let x = 0; x < canvas.width; x++) {
+                const t = (x / canvas.width) * 10 * Math.PI;
+                const y = Math.exp(-damping * t) * Math.sin(t - phase);
+                const canvasY = canvas.height / 2 - y * canvas.height / 3;
+                
+                if (x === 0) {
+                    ctx.moveTo(x, canvasY);
+                } else {
+                    ctx.lineTo(x, canvasY);
+                }
+            }
+            
+            ctx.stroke();
+            
+            // 绘制标签
+            ctx.fillStyle = '#6b7280';
+            ctx.font = '12px Arial';
+            ctx.fillText('t', canvas.width - 20, canvas.height / 2 - 10);
+            ctx.fillText('y', 10, 20);
+        }
+
+        function startWaveAnimation() {
+            if (waveAnimation) return;
+            
+            const canvas = document.getElementById('wave-canvas');
+            const ctx = canvas.getContext('2d');
+            let phase = 0;
+            
+            function animate() {
+                // 相位移动速度：frame * 0.2（根据原始代码）
+                phase = currentFrame * 0.2;
+                drawWave(ctx, canvas, phase);
+                currentFrame++;
+                
+                // 100帧动画，间隔50ms
+                if (currentFrame < 100) {
+                    waveAnimation = requestAnimationFrame(animate);
+                } else {
+                    currentFrame = 0; // 重置帧计数
+                    waveAnimation = null;
+                }
+            }
+            
+            animate();
+            showToast('动画开始播放');
+        }
+
+        function stopWaveAnimation() {
+            if (waveAnimation) {
+                cancelAnimationFrame(waveAnimation);
+                waveAnimation = null;
+                currentFrame = 0;
+                showToast('动画已停止');
+            }
+        }
+
+        // ============= 习题3：地图 =============
+        let flightMap = null;
+        let flightPath = null;
+
+        function initMap() {
+            try {
+                // 初始化地图，设置中心点和缩放级别
+                flightMap = L.map('flight-map').setView([25, 110], 4);
+                
+                // 使用CartoDB的Positron地图底图（灰色风格，适合显示航线）
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '© OpenStreetMap contributors © CARTO',
+                    subdomains: 'abcd',
+                    maxZoom: 19
+                }).addTo(flightMap);
+                
+                // 城市坐标
+                const beijing = { lat: 39.90, lng: 116.40, name: '北京' };
+                const kuala = { lat: 3.13, lng: 101.68, name: '吉隆坡' };
+                
+                // 创建红色五角星图标
+                const createStarIcon = () => {
+                    return L.divIcon({
+                        html: '<div style="color: red; font-size: 24px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); line-height: 1;">★</div>',
+                        iconSize: [24, 24],
+                        className: 'star-marker',
+                        iconAnchor: [12, 12]
+                    });
+                };
+                
+                // 添加城市标记
+                const beijingMarker = L.marker([beijing.lat, beijing.lng], { icon: createStarIcon() })
+                    .addTo(flightMap)
+                    .bindPopup(`<strong>${beijing.name}</strong><br>坐标：${beijing.lat}°N, ${beijing.lng}°E`);
+                
+                const kualaMarker = L.marker([kuala.lat, kuala.lng], { icon: createStarIcon() })
+                    .addTo(flightMap)
+                    .bindPopup(`<strong>${kuala.name}</strong><br>坐标：${kuala.lat}°N, ${kuala.lng}°E`);
+                
+                // 添加城市名称标签
+                const beijingLabel = L.marker([beijing.lat + 0.8, beijing.lng], {
+                    icon: L.divIcon({
+                        html: `<div style="background: rgba(255,255,255,0.9); padding: 4px 8px; border-radius: 4px; border: 1px solid #ccc; font-weight: bold; color: darkred; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">${beijing.name}</div>`,
+                        iconSize: [60, 25],
+                        className: 'city-label',
+                        iconAnchor: [30, 12]
+                    })
+                }).addTo(flightMap);
+                
+                const kualaLabel = L.marker([kuala.lat - 0.8, kuala.lng], {
+                    icon: L.divIcon({
+                        html: `<div style="background: rgba(255,255,255,0.9); padding: 4px 8px; border-radius: 4px; border: 1px solid #ccc; font-weight: bold; color: darkred; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">${kuala.name}</div>`,
+                        iconSize: [70, 25],
+                        className: 'city-label',
+                        iconAnchor: [35, 12]
+                    })
+                }).addTo(flightMap);
+                
+                // 计算大圆航线点
+                const greatCirclePoints = calculateGreatCircle(
+                    beijing.lat, beijing.lng,
+                    kuala.lat, kuala.lng
+                );
+                
+                // 绘制主航线（蓝色实线）
+                flightPath = L.polyline(greatCirclePoints, {
+                    color: '#0066cc',
+                    weight: 3,
+                    opacity: 0.8
+                }).addTo(flightMap);
+                
+                // 绘制航线装饰（白色虚线）
+                L.polyline(greatCirclePoints, {
+                    color: '#ffffff',
+                    weight: 1,
+                    opacity: 0.6,
+                    dashArray: '8, 4'
+                }).addTo(flightMap);
+                
+                // 添加飞机动画
+                addFlightAnimation(greatCirclePoints);
+                
+                // 调整地图视图以包含所有标记和航线
+                const allPoints = [...greatCirclePoints, [beijing.lat, beijing.lng], [kuala.lat, kuala.lng]];
+                const bounds = L.latLngBounds(allPoints);
+                flightMap.fitBounds(bounds, { padding: [50, 50] });
+                
+                showToast('地图已加载');
+            } catch (error) {
+                console.error('地图初始化失败:', error);
+                showToast('地图加载失败，请刷新页面重试', 'error');
+            }
+        }
+
+        function calculateGreatCircle(lat1, lon1, lat2, lon2, points = 100) {
+            const greatCirclePoints = [];
+            
+            for (let i = 0; i <= points; i++) {
+                const fraction = i / points;
+                const point = getGreatCirclePoint(lat1, lon1, lat2, lon2, fraction);
+                greatCirclePoints.push([point.lat, point.lng]);
+            }
+            
+            return greatCirclePoints;
+        }
+
+        function getGreatCirclePoint(lat1, lon1, lat2, lon2, fraction) {
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const λ1 = lon1 * Math.PI / 180;
+            const λ2 = lon2 * Math.PI / 180;
+            
+            const d = Math.acos(Math.sin(φ1) * Math.sin(φ2) + Math.cos(φ1) * Math.cos(φ2) * Math.cos(λ2 - λ1));
+            const a = Math.sin((1 - fraction) * d) / Math.sin(d);
+            const b = Math.sin(fraction * d) / Math.sin(d);
+            
+            const x = a * Math.cos(φ1) * Math.cos(λ1) + b * Math.cos(φ2) * Math.cos(λ2);
+            const y = a * Math.cos(φ1) * Math.sin(λ1) + b * Math.cos(φ2) * Math.sin(λ2);
+            const z = a * Math.sin(φ1) + b * Math.sin(φ2);
+            
+            const φ = Math.atan2(z, Math.sqrt(x * x + y * y));
+            const λ = Math.atan2(y, x);
+            
+            return {
+                lat: φ * 180 / Math.PI,
+                lng: λ * 180 / Math.PI
+            };
+        }
+
+        function addFlightAnimation(points) {
+            const planeIcon = L.divIcon({
+                html: '<div style="color: #ff6600; font-size: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">✈️</div>',
+                iconSize: [20, 20],
+                className: 'plane-icon',
+                iconAnchor: [10, 10]
+            });
+            
+            let currentIndex = 0;
+            const planeMarker = L.marker(points[0], { icon: planeIcon }).addTo(flightMap);
+            
+            function animatePlane() {
+                if (currentIndex < points.length) {
+                    planeMarker.setLatLng(points[currentIndex]);
+                    currentIndex += 2;
+                    setTimeout(animatePlane, 50);
+                }
+            }
+            
+            // 开始动画
+            setTimeout(animatePlane, 2000);
+        }
+
+        function resetMapView() {
+            if (flightMap) {
+                flightMap.setView([25, 110], 4);
+                showToast('地图视图已重置');
+            }
+        }
+
+        function showFlightInfo() {
+            const info = `航线信息详情：
+
+出发地：北京 (39.90°N, 116.40°E)
+目的地：吉隆坡 (3.13°N, 101.68°E)
+
+飞行信息：
+- 直线距离：约 4,400 公里
+- 飞行时间：约 6 小时
+- 航向角：约 165°
+
+航线特点：
+- 跨越南海空域
+- 途经东南亚地区
+- 国际重要主干航线
+- 全程实施雷达监控
+
+气象信息：
+- 主要经过亚热带气候区
+- 季风季节需注意天气变化
+- 海洋上空气流相对稳定`;
+            
+            // 创建模态框显示信息
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: white;
+                padding: 30px;
+                border-radius: 10px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+                z-index: 2000;
+                max-width: 500px;
+                white-space: pre-line;
+                line-height: 1.6;
+            `;
+            modal.innerHTML = `
+                <h3 style="margin: 0 0 15px 0; color: #1f2937;">航线详细信息</h3>
+                <div style="color: #4b5563; margin-bottom: 20px;">${info}</div>
+                <button onclick="this.parentElement.remove()" style="padding: 8px 16px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">关闭</button>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        // ============= 习题4：3D曲面 =============
+        function initSurface() {
+            updateSurface();
+        }
+
+        function peaksFunction(x, y) {
+            // Peaks函数：包含三个数学项
+            const term1 = 3 * Math.pow(1 - x, 2) * Math.exp(-(x*x) - Math.pow(y + 1, 2));
+            const term2 = -10 * (x/5 - Math.pow(x,3) - Math.pow(y,5)) * Math.exp(-(x*x) - (y*y));
+            const term3 = -1/3 * Math.exp(-Math.pow(x + 1, 2) - (y*y));
+            return term1 + term2 + term3;
+        }
+
+        function updateSurface() {
+            const colormap = document.getElementById('colormap').value;
+            const resolution = parseInt(document.getElementById('resolution').value);
+            
+            // 生成数据网格
+            const x = [];
+            const y = [];
+            const z = [];
+            
+            for (let i = 0; i < resolution; i++) {
+                x[i] = [];
+                y[i] = [];
+                z[i] = [];
+                for (let j = 0; j < resolution; j++) {
+                    x[i][j] = -3 + (6 * j / (resolution - 1));
+                    y[i][j] = -3 + (6 * i / (resolution - 1));
+                    z[i][j] = peaksFunction(x[i][j], y[i][j]);
+                }
+            }
+            
+            // 使用Plotly绘制3D曲面，viridis色彩映射
+            const data = [{
+                type: 'surface',
+                x: x[0],
+                y: y.map(row => row[0]),
+                z: z,
+                colorscale: colormap,
+                showscale: true,
+                colorbar: {
+                    title: 'Z值',
+                    thickness: 20,
+                    titleside: 'right',
+                    titlefont: { size: 14 }
+                },
+                contours: {
+                    z: {
+                        show: true,
+                        usecolormap: true,
+                        highlightcolor: "#42f462",
+                        project: { z: true }
+                    }
+                }
+            }];
+            
+            // 视角：elev=30, azim=45，网格alpha=0.3
+            const layout = {
+                title: '习题4：3D曲面 (Peaks函数, cmap=viridis)',
+                autosize: true,
+                scene: {
+                    xaxis: { title: 'X', range: [-3, 3] },
+                    yaxis: { title: 'Y', range: [-3, 3] },
+                    zaxis: { title: 'Z', range: [-8, 8] },
+                    camera: { eye: { x: 1.5, y: 1.5, z: 0.8 }, elev: 30, azim: 45 }
+                },
+                margin: { l: 0, r: 0, b: 0, t: 40 }
+            };
+            
+            const config = {
+                responsive: true,
+                displayModeBar: true,
+                displaylogo: false
+            };
+            
+            Plotly.newPlot('surface-canvas', data, layout, config);
+        }
+
+        function resetSurfaceView() {
+            const update = {
+                'scene.camera': {
+                    eye: { x: 1.5, y: 1.5, z: 0.8 },
+                    elev: 30,
+                    azim: 45
+                }
+            };
+            Plotly.relayout('surface-canvas', update);
+            showToast('视角已重置');
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initBarChart();
+            initWaveCanvas();
+            initSurface();
+        });
+    </script>
+</body>
+</html>
